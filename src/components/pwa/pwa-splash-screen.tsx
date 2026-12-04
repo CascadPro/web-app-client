@@ -28,7 +28,7 @@ const PWASplashScreenComponent: FC<Props> = ({ children }) => {
 							duration: reduceMotion ? 0 : 0.22,
 							ease: "easeOut"
 						}}
-						className="bg-background text-on-background fixed inset-0 z-9999 flex items-center justify-center"
+						className="bg-background/70 scrim-strong text-on-background fixed inset-0 z-9999 flex items-center justify-center"
 						style={{
 							paddingTop: "var(--safe-area-top)",
 							paddingRight: "var(--safe-area-right)",

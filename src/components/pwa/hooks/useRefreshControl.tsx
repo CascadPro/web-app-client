@@ -74,10 +74,7 @@ export const useRefreshControl = (
 				return
 			}
 
-			if (
-				document.body.dataset?.["scrollLocked"] &&
-				Number(document.body.dataset["scrollLocked"]) > 0
-			) {
+			if (document.body.hasAttribute("data-scroll-locked")) {
 				return
 			}
 
