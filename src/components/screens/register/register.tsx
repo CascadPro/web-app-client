@@ -20,7 +20,7 @@ export const RegisterScreen = () => {
 				<Title size="lg">Регистрация аккаунта</Title>
 
 				<Stagger
-					className="absolute -top-4 left-0 flex h-full w-full flex-col items-center justify-center px-6"
+					className="absolute -top-4 left-1/2 flex size-full max-w-2xl -translate-x-1/2 flex-col items-center justify-center px-6"
 					stagger={0.07}
 					delay={0.05}
 				>
