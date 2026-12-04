@@ -1,62 +1,67 @@
 "use client"
 
 import { type HTMLMotionProps, m } from "motion/react"
-import { memo, type ReactNode } from "react"
+import type { FC, ReactNode } from "react"
 
-import { useReduceMotion } from "@/libs/motion"
 import { cn } from "@/libs/utils"
 
+import { CONTENT_BASE_CLASS, PLACEMENT_CLASS, SIZE_CLASS } from "../config"
+import { ModalContentContext, useModalContext } from "../context"
 import { useModalContent } from "../hooks/useModalContent"
-import { getModalTransition } from "../utils"
 
-interface ModalContentProps extends HTMLMotionProps<"div"> {
+import { ModalCloseButton } from "./modal-close-button"
+
+interface ModalContentProps extends Omit<
+	HTMLMotionProps<"div">,
+	"variants" | "initial" | "animate" | "exit" | "role" | "children"
+> {
 	children: ReactNode
 	className?: string
 }
 
-const ModalContentComponent = memo(function ModalContent({
+export const ModalContent: FC<ModalContentProps> = ({
 	children,
 	className,
-	onFocus,
+	onAnimationComplete,
 	...props
-}: Readonly<ModalContentProps>) {
-	const reducedMotion = useReduceMotion() === true
-	const { contentRef, handleFocus } = useModalContent(onFocus)
+}) => {
+	const context = useModalContext()
+	const { contentRef, labels, registry } = useModalContent()
 
 	return (
-		<m.div
-			{...props}
-			ref={contentRef}
-			role="document"
-			tabIndex={-1}
-			initial={{
-				opacity: 0,
-				y: reducedMotion ? 0 : 24,
-				scale: reducedMotion ? 1 : 0.98
-			}}
-			animate={{
-				opacity: 1,
-				y: 0,
-				scale: 1
-			}}
-			exit={{
-				opacity: 0,
-				y: reducedMotion ? 0 : 16,
-				scale: reducedMotion ? 1 : 0.98
-			}}
-			transition={getModalTransition(reducedMotion)}
-			className={cn(
-				"relative flex max-h-dvh",
-				"w-full flex-col overflow-hidden",
-				"bg-surface text-on-surface rounded-2xl shadow-2xl",
-				"outline-none sm:max-w-lg sm:rounded-2xl",
-				className
-			)}
-			onFocus={handleFocus}
-		>
-			{children}
-		</m.div>
-	)
-})
+		<ModalContentContext.Provider value={registry}>
+			<m.div
+				{...props}
+				ref={contentRef}
+				id={context.baseId}
+				role={context.role}
+				aria-modal="true"
+				aria-labelledby={labels.title ? context.titleId : undefined}
+				aria-label={labels.title ? undefined : context.ariaLabel}
+				aria-describedby={
+					labels.description ? context.descriptionId : undefined
+				}
+				tabIndex={-1}
+				variants={context.contentVariants}
+				initial="hidden"
+				animate="visible"
+				exit="exit"
+				onAnimationComplete={definition => {
+					if (definition === "visible") context.onOpenComplete()
 
-export const ModalContent = ModalContentComponent
+					onAnimationComplete?.(definition)
+				}}
+				className={cn(
+					CONTENT_BASE_CLASS,
+					SIZE_CLASS[context.size],
+					PLACEMENT_CLASS[context.placement].content,
+					className
+				)}
+			>
+				{children}
+
+				{context.showCloseButton && <ModalCloseButton />}
+			</m.div>
+		</ModalContentContext.Provider>
+	)
+}
