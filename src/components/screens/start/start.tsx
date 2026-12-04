@@ -11,7 +11,7 @@ const StartScreenComponent = () => {
 			<Title size="lg">Начать работу</Title>
 
 			<Stagger
-				className="absolute -top-4 left-0 flex h-full w-full flex-col items-center justify-center gap-4 px-5"
+				className="absolute -top-4 left-1/2 flex size-full max-w-2xl -translate-x-1/2 flex-col items-center justify-center gap-4 px-6"
 				stagger={0.08}
 				delay={0.05}
 			>
