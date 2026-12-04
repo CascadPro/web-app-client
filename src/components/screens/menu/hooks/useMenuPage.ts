@@ -1,15 +1,16 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
 import type { UsersTransportHttpGetCurrentUserResponse } from "@/api/generated"
-import { useLogout } from "@/libs/hooks/use-logout"
 import { useCurrentUser } from "@/libs/query/hooks"
 import { useAuthStore } from "@/store/auth"
+import { ReactStateHook } from "@/types/base"
 
 interface UseMenuPageReturn {
 	fullname: string
 	user: UsersTransportHttpGetCurrentUserResponse | undefined
 	loading: boolean
-	logout: () => Promise<void>
+	isOpen: boolean
+	setIsOpen: ReactStateHook<boolean>
 }
 
 export const useMenuPage = (): UseMenuPageReturn => {
@@ -17,7 +18,7 @@ export const useMenuPage = (): UseMenuPageReturn => {
 
 	const { data: user } = useCurrentUser()
 
-	const logout = useLogout()
+	const [isOpen, setIsOpen] = useState<boolean>(false)
 
 	const fullname = useMemo(() => {
 		return `${user?.name ?? ""} ${user?.surname ?? ""} ${user?.last_name ?? ""}`
@@ -27,6 +28,7 @@ export const useMenuPage = (): UseMenuPageReturn => {
 		fullname,
 		user,
 		loading: status === "loading",
-		logout
+		isOpen,
+		setIsOpen
 	}
 }
