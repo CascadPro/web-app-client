@@ -39,7 +39,7 @@ export function useRealtime() {
 		}
 	}, [])
 
-	const logout = useLogout()
+	const [logout] = useLogout()
 	logoutRef.current = logout
 
 	return {
