@@ -11,7 +11,7 @@ export const Container: FC<PropsWithChildren<Props>> = ({
 	className
 }) => {
 	return (
-		<div className={cn("mx-auto max-w-screen-2xl", className)} aria-hidden>
+		<div className={cn("mx-auto max-w-7xl", className)} aria-hidden>
 			{children}
 		</div>
 	)
