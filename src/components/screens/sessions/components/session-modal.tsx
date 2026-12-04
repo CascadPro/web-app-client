@@ -1,4 +1,4 @@
-import type { FC } from "react"
+import { type FC, memo } from "react"
 
 import { Button } from "@/components/ui"
 import { Modal } from "@/components/ui/modal"
@@ -6,13 +6,15 @@ import { Modal } from "@/components/ui/modal"
 interface SessionModalProps {
 	isOpen: boolean
 	setIsOpen: (isOpen: boolean) => void
+	type: "all" | "current"
 	onDelete: () => void
 	isDeleting: boolean
 }
 
-export const SessionModal: FC<SessionModalProps> = ({
+const SessionModalComponent: FC<SessionModalProps> = ({
 	isOpen,
 	setIsOpen,
+	type,
 	onDelete,
 	isDeleting
 }) => {
@@ -21,40 +23,38 @@ export const SessionModal: FC<SessionModalProps> = ({
 		setIsOpen(false)
 	}
 
-	const handleOnChange = (state: boolean) => {
-		if (isDeleting) return
-		setIsOpen(state)
-	}
-
 	return (
 		<Modal
 			open={isOpen}
-			onOpenChange={handleOnChange}
-			overlayInteractive={!isDeleting}
+			onOpenChange={setIsOpen}
+			role="alertdialog"
+			dismissible={!isDeleting}
+			shakeOnBlocked
 		>
 			<Modal.Content className="w-[90%]">
-				<Modal.Header>
-					<Modal.Title>Завершить все сеансы?</Modal.Title>
+				<Modal.Header className="mb-4">
+					<Modal.Title className="mb-1">
+						{type === "all" ? "Завершить все сеансы?" : "Завершить сеанс?"}
+					</Modal.Title>
+
+					<Modal.Description>
+						{type === "all" &&
+							"На всех устройствах, кроме текущего будет выполнен выход. "}
+						Это действие будет нельзя отменить.
+					</Modal.Description>
 				</Modal.Header>
 
-				<Modal.Body>
-					<p className="text-on-surface-variant">
-						Это действие нельзя отменить.
-					</p>
-				</Modal.Body>
-
 				<Modal.Footer className="gap-3">
-					<Button
-						variant="outline"
-						className="p-2"
-						onClick={() => setIsOpen(false)}
+					<Modal.Close
+						variant="ghost"
+						className="p-2 shadow-sm"
 						disabled={isDeleting}
 					>
 						Отмена
-					</Button>
+					</Modal.Close>
 
 					<Button
-						variant="destructive"
+						variant="default"
 						className="p-2"
 						onClick={handleDelete}
 						isLoading={isDeleting}
@@ -66,3 +66,6 @@ export const SessionModal: FC<SessionModalProps> = ({
 		</Modal>
 	)
 }
+
+export const SessionModal = memo(SessionModalComponent)
+SessionModal.displayName = "SessionModal"

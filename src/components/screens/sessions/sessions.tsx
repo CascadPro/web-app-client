@@ -82,6 +82,7 @@ export const SessionsScreen = () => {
 			<DynamicSessionModal
 				isOpen={isOpen}
 				setIsOpen={() => setIsOpen(false)}
+				type="all"
 				onDelete={handleDeleteAllSessions}
 				isDeleting={isDeleting}
 			/>
