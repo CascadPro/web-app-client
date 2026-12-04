@@ -144,12 +144,12 @@
 	}
 
 	/* Подложки: blur только на iOS и не на слабых устройствах */
-	:root[data-platform="ios"]:not([data-perf="low"]) .scrim {
+	:not([data-perf="low"]) .scrim {
 		-webkit-backdrop-filter: blur(6px);
 		backdrop-filter: blur(6px);
 	}
 
-	:root[data-platform="ios"]:not([data-perf="low"]) .scrim-strong {
+	:not([data-perf="low"]) .scrim-strong {
 		background: color-mix(in oklab, var(--background) 28%, transparent);
 		-webkit-backdrop-filter: blur(14px) saturate(var(--glass-saturate));
 		backdrop-filter: blur(14px) saturate(var(--glass-saturate));
