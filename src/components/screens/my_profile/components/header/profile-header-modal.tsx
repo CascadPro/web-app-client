@@ -40,17 +40,21 @@ export const ProfileHeaderModal: FC<Props> = ({
 			open={isModalOpen}
 			onOpenChange={setIsModalOpen}
 			overlayInteractive={false}
+			showCloseButton={false}
+			animation="fade"
+			closeOnEscape={!isSheetOpen}
+			ariaLabel="Аватар профиля"
 		>
-			<Modal.Content className="rounded-none bg-transparent shadow-none">
+			<Modal.Content className="max-w-none! rounded-none bg-transparent shadow-none">
 				<m.div
-					className="pointer-events-none flex h-screen flex-col justify-center"
+					className="pointer-events-none flex h-screen flex-col items-center justify-center"
 					initial={false}
 					animate={{
-						backgroundColor: `color-mix(in oklab, var(--color-black) ${100 - Math.abs(translate) - 10}%, transparent)`
+						backgroundColor: `color-mix(in oklab, var(--color-black) ${100 - Math.abs(translate) - 5}%, transparent)`
 					}}
 					transition={{ duration: translate === 0 ? 0.3 : 0 }}
 				>
-					<div className="absolute top-[6%] left-0 flex w-full items-center justify-between px-4">
+					<div className="absolute top-[6%] left-1/2 flex w-full max-w-[min(100vw,512px)] -translate-x-1/2 items-center justify-between px-3">
 						<Button
 							variant="ghost"
 							title="Закрыть"
@@ -83,7 +87,7 @@ export const ProfileHeaderModal: FC<Props> = ({
 						<UserAvatar
 							user={user}
 							size="2xl"
-							className="size-[100vw] rounded-none"
+							className="size-[min(100vw,512px)] rounded-none"
 						/>
 					</m.div>
 				</m.div>

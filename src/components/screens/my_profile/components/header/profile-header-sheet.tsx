@@ -1,24 +1,32 @@
+"use client"
+
 import { Trash2Icon, UploadIcon } from "lucide-react"
-import { type FC, memo } from "react"
+import dynamic from "next/dynamic"
+import { type FC, memo, useCallback } from "react"
 
 import { BottomSheet } from "@/components/ui"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
-import type { ReactStateHook } from "@/types/base"
+import { AVATAR_ALLOWED_FILE_TYPES } from "@/libs/constants/screens/profile/avatar"
 
 import { useProfileHeaderSheet } from "../../hooks/useProfileHeaderSheet"
 
-const ALLOWED_AVATAR_FILE_TYPES = [
-	"image/jpeg",
-	"image/jpg",
-	"image/png",
-	"image/webp",
-	"image/gif"
-]
+const DynamicHeaderAvatarModal = dynamic(
+	() => import("./header-avatar-modal").then(mod => mod.HeaderAvatarModal),
+	{ ssr: false }
+)
+
+const DynamicAvatarCropDialog = dynamic(
+	() =>
+		import("../avatar-crop/avatar-crop-dialog").then(
+			mod => mod.AvatarCropDialog
+		),
+	{ ssr: false }
+)
 
 interface Props {
 	isOpen: boolean
-	setIsOpen: ReactStateHook<boolean>
+	setIsOpen: (open: boolean) => void
 	hasAvatar: boolean
 	handleModalClose: () => void
 }
@@ -29,74 +37,102 @@ const ProfileHeaderSheetComponent: FC<Props> = ({
 	hasAvatar,
 	handleModalClose
 }) => {
-	const handleClose = () => {
+	const handleClose = useCallback(() => {
 		setIsOpen(false)
 		handleModalClose()
-	}
-
-	const handleOnChange = (state: boolean) => {
-		if (isDeleting || isUploading) return
-		setIsOpen(state)
-	}
+	}, [setIsOpen, handleModalClose])
 
 	const {
 		inputRef,
-		handleUpdateClick,
-		handleUploadAvatar,
-		handleDeleteAvatar,
+		selectedFile,
+		validationError,
+		cropIsOpen,
+		modalIsOpen,
 		isDeleting,
-		isUploading
+		isUploading,
+		setModalIsOpen,
+		handleFileChange,
+		handleCropOpenChange,
+		handleCropConfirm,
+		handleDeleteAvatar
 	} = useProfileHeaderSheet(handleClose)
 
+	const handleSheetChange = (open: boolean) => {
+		if (isDeleting || isUploading || cropIsOpen) return
+		setIsOpen(open)
+	}
+
 	return (
-		<BottomSheet
-			open={isOpen}
-			onChange={handleOnChange}
-			zIndex={8888 + 1}
-			className="flex flex-col gap-2 px-3 py-6 [&>button]:gap-1 [&>button]:p-2 [&>button]:text-base"
-			indicator={false}
-			panelCN="bg-background!"
-			dragToClose={!isDeleting && !isUploading}
-		>
-			<Button
-				variant="default-2"
-				onClick={handleUpdateClick}
-				isLoading={isUploading}
-				disabled={isDeleting || isUploading}
+		<>
+			<BottomSheet
+				open={isOpen && !cropIsOpen}
+				onChange={handleSheetChange}
+				zIndex={8888 + 1}
+				className="flex flex-col gap-2 px-3 py-6 [&>button]:gap-1 [&>button]:p-2 [&>button]:text-base"
+				indicator={false}
+				panelCN="bg-background!"
+				dragToClose={!isDeleting && !isUploading && !cropIsOpen}
 			>
-				<UploadIcon size={20} />
-				Загрузить изображение
-			</Button>
+				<Button
+					variant="default-2"
+					onClick={() => inputRef.current?.click()}
+					disabled={isDeleting || isUploading}
+				>
+					<UploadIcon size={20} />
+					Загрузить изображение
+				</Button>
 
-			<input
-				type="file"
-				accept={ALLOWED_AVATAR_FILE_TYPES.join(",")}
-				className="sr-only"
-				onChange={handleUploadAvatar}
-				ref={inputRef}
-			/>
+				<input
+					ref={inputRef}
+					type="file"
+					accept={AVATAR_ALLOWED_FILE_TYPES.join(",")}
+					className="sr-only"
+					onChange={handleFileChange}
+				/>
 
-			<p className="text-on-surface-variant px-2 text-xs">
-				Загрузите изображение в формате JPG, PNG, WEBP или GIF, объёмом до 10MB
-				и разрешением не меньше 128x128.
-			</p>
+				<p className="text-on-surface-variant px-2 text-xs">
+					JPG, PNG, WEBP или GIF, до 10 МБ. После выбора откроется редактор
+					кадрирования.
+				</p>
+
+				{validationError && (
+					<p role="alert" className="text-destructive px-2 text-xs">
+						{validationError}
+					</p>
+				)}
+
+				{hasAvatar && (
+					<>
+						<Separator type="horizontal" className="bg-secondary my-4" />
+						<Button
+							variant="destructive-outline"
+							onClick={() => setModalIsOpen(true)}
+							isLoading={isDeleting}
+							disabled={isDeleting || isUploading}
+						>
+							<Trash2Icon size={20} />
+							Удалить аватар
+						</Button>
+					</>
+				)}
+			</BottomSheet>
 
 			{hasAvatar && (
-				<>
-					<Separator type="horizontal" className="bg-secondary my-4" />
-
-					<Button
-						variant="destructive-outline"
-						onClick={handleDeleteAvatar}
-						isLoading={isDeleting}
-						disabled={isDeleting || isUploading}
-					>
-						<Trash2Icon size={20} />
-						Удалить аватар
-					</Button>
-				</>
+				<DynamicHeaderAvatarModal
+					isOpen={modalIsOpen}
+					setIsOpen={setModalIsOpen}
+					isDeletingAvatar={isDeleting}
+					deleteAvatar={handleDeleteAvatar}
+				/>
 			)}
-		</BottomSheet>
+
+			<DynamicAvatarCropDialog
+				file={selectedFile}
+				open={cropIsOpen}
+				onOpenChange={handleCropOpenChange}
+				onConfirm={handleCropConfirm}
+			/>
+		</>
 	)
 }
 
