@@ -1,20 +1,37 @@
 import { useEffect } from "react"
 
+const ATTR = "data-scroll-locked"
+
 let lockCount = 0
+let appliedPadding = false
+let originalPaddingRight = ""
 
 const lockBody = () => {
-	lockCount += 1
+	if (lockCount++ !== 0) return
 
-	if (lockCount > 0) {
-		document.body.dataset["scrollLocked"] = String(lockCount)
+	const body = document.body
+
+	const width = window.innerWidth - document.documentElement.clientWidth
+
+	if (width > 0) {
+		originalPaddingRight = body.style.paddingRight
+		body.style.paddingRight = `${width}px`
+		appliedPadding = true
 	}
+
+	body.setAttribute(ATTR, "")
 }
 
 const unlockBody = () => {
-	lockCount = Math.max(0, lockCount - 1)
+	if (lockCount === 0 || --lockCount !== 0) return
 
-	if (lockCount === 0) {
-		delete document.body.dataset["scrollLocked"]
+	const body = document.body
+
+	body.removeAttribute(ATTR)
+
+	if (appliedPadding) {
+		body.style.paddingRight = originalPaddingRight
+		appliedPadding = false
 	}
 }
 
