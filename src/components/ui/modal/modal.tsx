@@ -1,80 +1,193 @@
 "use client"
 
 import { AnimatePresence } from "motion/react"
-import { memo, type ReactNode, type ReactPortal, useCallback } from "react"
+import { type ReactPortal, useCallback, useId, useMemo } from "react"
 import { createPortal } from "react-dom"
+
+import { useLatest } from "@/libs/hooks"
+import { useMotionScale, useReduceMotion } from "@/libs/motion"
+import { cn } from "@/libs/utils"
 
 import { ModalBackdrop } from "./components/modal-backdrop"
 import { ModalBody } from "./components/modal-body"
+import { ModalClose } from "./components/modal-close"
 import { ModalContent } from "./components/modal-content"
+import { ModalDescription } from "./components/modal-description"
 import { ModalFooter } from "./components/modal-footer"
 import { ModalHeader } from "./components/modal-header"
 import { ModalTitle } from "./components/modal-title"
+import { PLACEMENT_CLASS } from "./config"
+import { ModalContext, type ModalContextValue } from "./context"
 import { useModal } from "./hooks/useModal"
+import { usePortalTarget } from "./hooks/usePortalTarget"
+import type { ModalProps } from "./types"
+import { getContentVariants } from "./utils"
 
-interface ModalProps {
-	open: boolean
-	onOpenChange: (open: boolean) => void
-	children: ReactNode
-	overlayInteractive?: boolean
-	closeOnEscape?: boolean
-	ariaLabel?: string
-}
-
-const ModalComponent = memo(function ModalComponent({
+const ModalComponent = ({
 	open,
 	onOpenChange,
 	children,
+	size = "md",
+	placement = "center",
+	animation = "scale",
+	backdrop = "default",
+	role = "dialog",
+	showCloseButton = true,
+	closeButtonLabel = "Закрыть",
+	dismissible = true,
 	overlayInteractive = true,
 	closeOnEscape = true,
-	ariaLabel = "Диалоговое окно"
-}: Readonly<ModalProps>): ReactPortal | null {
-	const { reducedMotion, handleClose } = useModal(
+	shakeOnBlocked = false,
+	staggerContent = true,
+	trapFocus = true,
+	lockScroll = true,
+	initialFocus = "first",
+	restoreFocus = true,
+	ariaLabel = "Диалоговое окно",
+	id,
+	className,
+	backdropClassName,
+	portalContainer,
+	onEscapeKeyDown,
+	onOverlayClick,
+	onDismissBlocked,
+	onOpenComplete,
+	onCloseComplete
+}: Readonly<ModalProps>): ReactPortal | null => {
+	const reactId = useId()
+	const baseId = id ?? `modal-${reactId}`
+
+	const reducedMotion = useReduceMotion()
+	const motionScale = useMotionScale()
+	const portalTarget = usePortalTarget(portalContainer)
+
+	const {
+		requestClose,
+		subscribeBlocked,
+		isTop,
+		handleBackdropPointerDown,
+		handleBackdropClick
+	} = useModal({
 		open,
 		onOpenChange,
-		closeOnEscape
+		dismissible,
+		overlayInteractive,
+		closeOnEscape,
+		shakeOnBlocked,
+		lockScroll,
+		restoreFocus,
+		onEscapeKeyDown,
+		onOverlayClick,
+		onDismissBlocked
+	})
+
+	const onOpenCompleteRef = useLatest(onOpenComplete)
+	const handleOpenComplete = useCallback(
+		() => onOpenCompleteRef.current?.(),
+		[onOpenCompleteRef]
 	)
 
-	const handleOverlayPointerDown = useCallback(
-		(event: React.PointerEvent<HTMLDivElement>) => {
-			if (overlayInteractive && event.target === event.currentTarget) {
-				handleClose()
-			}
-		},
-		[handleClose, overlayInteractive]
+	const entranceAnimated =
+		animation !== "none" && !reducedMotion && motionScale === 1
+
+	const contentVariants = useMemo(
+		() =>
+			getContentVariants({
+				animation,
+				reducedMotion,
+				motionScale,
+				stagger: staggerContent
+			}),
+		[animation, reducedMotion, motionScale, staggerContent]
 	)
 
-	if (typeof document === "undefined") return null
+	const contextValue = useMemo<ModalContextValue>(
+		() => ({
+			baseId,
+			titleId: `${baseId}-title`,
+			descriptionId: `${baseId}-description`,
+			size,
+			placement,
+			role,
+			ariaLabel,
+			showCloseButton,
+			closeButtonLabel,
+			dismissible,
+			trapFocus,
+			initialFocus,
+			reducedMotion,
+			contentVariants,
+			entranceAnimated,
+			staggerSections: entranceAnimated && staggerContent,
+			requestClose,
+			subscribeBlocked,
+			isTop,
+			onOpenComplete: handleOpenComplete
+		}),
+		[
+			baseId,
+			size,
+			placement,
+			role,
+			ariaLabel,
+			showCloseButton,
+			closeButtonLabel,
+			dismissible,
+			trapFocus,
+			initialFocus,
+			reducedMotion,
+			contentVariants,
+			entranceAnimated,
+			staggerContent,
+			requestClose,
+			subscribeBlocked,
+			isTop,
+			handleOpenComplete
+		]
+	)
+
+	if (!portalTarget) return null
 
 	return createPortal(
-		<AnimatePresence initial={false}>
+		<AnimatePresence onExitComplete={onCloseComplete}>
 			{open && (
 				<div
-					className="fixed inset-0 z-8888"
-					role="dialog"
-					aria-modal="true"
-					aria-label={ariaLabel}
-					aria-describedby={undefined}
+					key="modal"
+					data-modal-root=""
+					className={cn("fixed inset-0 z-8888", className)}
 				>
 					<ModalBackdrop
+						variant={backdrop}
+						className={backdropClassName}
 						reducedMotion={reducedMotion}
-						onClick={handleOverlayPointerDown}
+						motionScale={motionScale}
+						onPointerDown={handleBackdropPointerDown}
+						onClick={handleBackdropClick}
 					/>
 
-					<div className="pointer-events-none absolute top-1/2 left-1/2 flex w-full -translate-1/2 flex-col items-center *:pointer-events-auto!">
-						{children}
+					<div
+						className={cn(
+							"pointer-events-none absolute inset-0 flex justify-center",
+							PLACEMENT_CLASS[placement].wrapper
+						)}
+					>
+						<ModalContext.Provider value={contextValue}>
+							{children}
+						</ModalContext.Provider>
 					</div>
 				</div>
 			)}
 		</AnimatePresence>,
-		document.body
+		portalTarget
 	)
-})
+}
 
 export const Modal = Object.assign(ModalComponent, {
 	Content: ModalContent,
 	Header: ModalHeader,
 	Title: ModalTitle,
+	Description: ModalDescription,
 	Body: ModalBody,
-	Footer: ModalFooter
+	Footer: ModalFooter,
+	Close: ModalClose
 })
